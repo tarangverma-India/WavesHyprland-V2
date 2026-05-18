@@ -82,14 +82,14 @@ tooltip label {
 #custom-pulse_mic_icon,
 #network,
 #tray,
-#power-profiles-daemon,
 #temperature,
+#power-profiles-daemon,
 #workspaces,
 #battery,
 #mpris,
+#custom-nightlight,
 #custom-notify,
 #custom-notify_icon,
-#custom-nightlight,
 #backlight {
   background: @crust;
   opacity: 1;

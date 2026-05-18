@@ -21,7 +21,6 @@
         "tray", 
         "pulseaudio/slider",
         "pulseaudio#audio", 
-        "custom/notify",
         "custom/endt",
     ],
 

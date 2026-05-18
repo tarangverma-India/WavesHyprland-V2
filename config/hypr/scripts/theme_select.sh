@@ -5,37 +5,46 @@ scrDir="$HOME/.config/hypr/scripts"
 assetsDir="$HOME/.config/hypr/assets"
 themeFile="$HOME/.config/hypr/.cache/.theme"
 
-# Retrieve image files
-PICS=($(ls "${assetsDir}" | grep -E ".jpg$|.jpeg$|.png$|.gif$"))
+# Retrieve image files (safe globbing, no word-splitting)
+shopt -s nullglob nocaseglob
+PICS=("${assetsDir}"/*.{jpg,jpeg,png,gif})
+shopt -u nullglob nocaseglob
 
-# Rofi command ( style )
-rofi_command2="rofi -show -dmenu -config ~/.config/rofi/themes/rofi-theme-select.rasi"
-
-menu() {
-  for i in "${!PICS[@]}"; do
-    # Displaying .gif to indicate animated images
-    if [[ -z $(echo "${PICS[$i]}" | grep .gif$) ]]; then
-      printf "$(echo "${PICS[$i]}" | cut -d. -f1)\x00icon\x1f${assetsDir}/${PICS[$i]}\n"
-    else
-      printf "${PICS[$i]}\n"
-    fi
-  done
-}
-
-theme=$(menu | ${rofi_command2})
-
-# No choice case
-if [[ -z $theme ]]; then
-  exit 0
+# Exit early if no images found
+if [[ ${#PICS[@]} -eq 0 ]]; then
+    echo "No images found in ${assetsDir}"
+    exit 1
 fi
 
+# Strip to basenames
+PICS=("${PICS[@]##*/}")
+
+# Rofi command
+rofi_cmd=(rofi -show -dmenu -config ~/.config/rofi/themes/rofi-theme-select.rasi)
+
+menu() {
+    for pic in "${PICS[@]}"; do
+        if [[ "${pic,,}" != *.gif ]]; then
+            # Display name without extension, with icon preview
+            printf '%s\x00icon\x1f%s/%s\n' "${pic%.*}" "${assetsDir}" "${pic}"
+        else
+            printf '%s\n' "${pic}"
+        fi
+    done
+}
+
+theme=$(menu | "${rofi_cmd[@]}")
+
+# Exit if no theme was selected
+[[ -z "$theme" ]] && exit 0
+
+# Find matching image
 pic_index=-1
 for i in "${!PICS[@]}"; do
-  filename=$(basename "${PICS[$i]}")
-  if [[ "$filename" == "$theme"* ]]; then
-    pic_index=$i
-    break
-  fi
+    if [[ "${PICS[$i]}" == "${theme}"* ]]; then
+        pic_index=$i
+        break
+    fi
 done
 
 if [[ $pic_index -ne -1 ]]; then
@@ -45,68 +54,42 @@ else
     exit 1
 fi
 
+# Save selected theme
 echo "$theme" > "$themeFile"
 
+# Apply Wallpaper
 "$scrDir/Wallpaper.sh" &> /dev/null
 
-# hyprland themes
-hyprTheme="$HOME/.config/hypr/confs/themes/${theme}.conf"
-ln -sf "$hyprTheme" "$HOME/.config/hypr/confs/decoration.conf"
-
-# rofi themes
-rofiTheme="$HOME/.config/rofi/colors/${theme}.rasi"
-ln -sf "$rofiTheme" "$HOME/.config/rofi/themes/rofi-colors.rasi"
-
-# Kitty themes
-kittyTheme="$HOME/.config/kitty/colors/${theme}.conf"
-ln -sf "$kittyTheme" "$HOME/.config/kitty/theme.conf"
-
-# Apply new colors dynamically
-kill -SIGUSR1 $(pidof kitty)
-
-# waybar themes
-waybarTheme="$HOME/.config/waybar/colors/${theme}.css"
-ln -sf "$waybarTheme" "$HOME/.config/waybar/style/theme.css"
-
-# set swaync colors
-swayncTheme="$HOME/.config/swaync/colors/${theme}.css"
-[[ -n "$(command -v swaync)" ]] && ln -sf "$swayncTheme" "$HOME/.config/swaync/colors.css"
-
-
-# ----- Dunst
-dunst_file="$HOME/.config/dunst/dunstrc"
-colors_file="$HOME/.config/kitty/colors/${theme}.conf"
-
-# Function to extract colors from Kitty .conf file
-extract_color() {
-    grep -E "^$1" "$colors_file" | awk '{print $NF}'
+# Function to safely symlink
+safe_link() {
+    local source_file="$1"
+    local target_link="$2"
+    if [[ -f "$source_file" ]]; then
+        mkdir -p "$(dirname "$target_link")"
+        ln -sf "$source_file" "$target_link"
+    fi
 }
 
-# Extract colors
-frame=$(extract_color "foreground")
-normal_bg=$(extract_color "background")
-normal_fg=$(extract_color "foreground")
+# Apply UI Themes
+safe_link "$HOME/.config/hypr/confs/themes/${theme}.conf" "$HOME/.config/hypr/confs/decoration.conf"
+safe_link "$HOME/.config/rofi/colors/${theme}.rasi" "$HOME/.config/rofi/themes/rofi-colors.rasi"
+safe_link "$HOME/.config/kitty/colors/${theme}.conf" "$HOME/.config/kitty/theme.conf"
+safe_link "$HOME/.config/waybar/colors/${theme}.css" "$HOME/.config/waybar/style/theme.css"
+safe_link "$HOME/.config/wlogout/colors/${theme}.css" "$HOME/.config/wlogout/colors.css"
 
-# Define missing colors (assuming low urgency should match normal)
-low_bg="$normal_bg"
-low_fg="$normal_fg"
+if command -v swaync &>/dev/null; then
+    safe_link "$HOME/.config/swaync/colors/${theme}.css" "$HOME/.config/swaync/colors.css"
+fi
 
+# Apply new colors dynamically to Kitty
+if pids=$(pidof kitty 2>/dev/null) && [[ -n "$pids" ]]; then
+    kill -SIGUSR1 $pids
+fi
 
-# Function to update Dunst colors
-update_dunst_colors() {
-    # Update Dunst configuration
-    sed -i "s/frame_color = .*/frame_color = \"$frame\"/g" "$dunst_file"
-    sed -i "/^\[urgency_low\]/,/^\[/ s/^    background = .*/    background = \"$low_bg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_low\]/,/^\[/ s/^    foreground = .*/    foreground = \"$low_fg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_normal\]/,/^\[/ s/^    background = .*/    background = \"${normal_bg}80\"/g" "$dunst_file"
-    sed -i "/^\[urgency_normal\]/,/^\[/ s/^    foreground = .*/    foreground = \"$normal_fg\"/g" "$dunst_file"
-    sed -i "/^\[urgency_critical\]/,/^\[/ s/^    foreground = .*/    foreground = \"$normal_fg\"/g" "$dunst_file"
-}
+# Setting VS Code / Kvantum theme based on selection
+kvTheme=""
+vscodeTheme=""
 
-[[ -n "$(command -v dunst)" ]] && update_dunst_colors
-
-
-# Setting VS Code extension based on theme selection
 case "$theme" in
     Catppuccin)
         vscodeTheme="Catppuccin Mocha"
@@ -129,23 +112,22 @@ case "$theme" in
         kvTheme="TokyoNight"
         ;;
     *)
-        echo "Warning: Unknown theme selected. No changes applied."
-        exit 1
+        echo "Warning: Unknown theme '$theme'. Core WM themes applied, but skipping VS Code/Kvantum."
         ;;
 esac
 
-# set qt theme
-crudini --set "$HOME/.config/Kvantum/kvantum.kvconfig" General theme "${kvTheme}"
+# Apply Qt and VS Code themes only if mapped
+if [[ -n "$kvTheme" && -n "$vscodeTheme" ]]; then
+    crudini --set "$HOME/.config/Kvantum/kvantum.kvconfig" General theme "${kvTheme}"
 
-
-# Modify VS Code settings.json
-settingsFile="$HOME/.config/Code/User/settings.json"
-
-# Ensure the settings file exists
-if [[ ! -f "$settingsFile" ]]; then
-    echo "[ ERROR ] VS Code settings file not found at $settingsFile"
-else
-    sed -i "s|\"workbench.colorTheme\": \".*\"|\"workbench.colorTheme\": \"$vscodeTheme\"|" "$settingsFile"
+    settingsFile="$HOME/.config/Code/User/settings.json"
+    if [[ ! -f "$settingsFile" ]]; then
+        echo "[ ERROR ] VS Code settings file not found at $settingsFile"
+    else
+        # Stricter regex to prevent messing up other JSON keys on the same line
+        sed -i -E 's/("workbench.colorTheme"[ \t]*:[ \t]*)"[^"]+"/\1"'"$vscodeTheme"'"/' "$settingsFile"
+    fi
 fi
 
+# Refresh the environment
 "$scrDir/Refresh.sh" &> /dev/null

@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# Advanced Hyprland Installation Script by
-# Shell Ninja ( https://github.com/shell-ninja )
-
 # color defination
 red="\e[1;31m"
 green="\e[1;32m"
@@ -19,29 +16,28 @@ display_text() {
     gum style \
         --border rounded \
         --align center \
-        --width 60 \
+        --width 100 \
         --margin "1" \
         --padding "1" \
 '
-    __  __                                  ____    _    _____ 
-   / / / /_  ______  ______________  ____  / __/   | |  / /__ \
-  / /_/ / / / / __ \/ ___/ ___/ __ \/ __ \/ /______| | / /__/ /
- / __  / /_/ / /_/ / /  / /__/ /_/ / / / / __/_____/ |/ // __/ 
-/_/ /_/\__, / .___/_/   \___/\____/_/ /_/_/        |___//____/ 
-      /____/_/                                                 
+    __  __                 __                __    _    _____ 
+   / / / /_  ______  _____/ /___ _____  ____/ /   | |  / /__ \
+  / /_/ / / / / __ \/ ___/ / __ `/ __ \/ __  /____| | / /__/ /
+ / __  / /_/ / /_/ / /  / / /_/ / / / / /_/ /_____/ |/ // __/ 
+/_/ /_/\__, / .___/_/  /_/\__,_/_/ /_/\__,_/      |___//____/ 
+      /____/_/                                                
 '
 }
 
 else
 display_text() {
     cat << "EOF"
-    __  __                                  ____    _    _____ 
-   / / / /_  ______  ______________  ____  / __/   | |  / /__ \
-  / /_/ / / / / __ \/ ___/ ___/ __ \/ __ \/ /______| | / /__/ /
- / __  / /_/ / /_/ / /  / /__/ /_/ / / / / __/_____/ |/ // __/ 
-/_/ /_/\__, / .___/_/   \___/\____/_/ /_/_/        |___//____/ 
-      /____/_/                                                 
-
+    __  __                 __                __    _    _____ 
+   / / / /_  ______  _____/ /___ _____  ____/ /   | |  / /__ \
+  / /_/ / / / / __ \/ ___/ / __ `/ __ \/ __  /____| | / /__/ /
+ / __  / /_/ / /_/ / /  / / /_/ / / / / /_/ /_____/ |/ // __/ 
+/_/ /_/\__, / .___/_/  /_/\__,_/_/ /_/\__,_/      |___//____/ 
+      /____/_/                                                
 EOF
 }
 fi
@@ -134,7 +130,6 @@ msg act "Now setting up the pre installed Hyprland configuration..."sleep 1
 mkdir -p ~/.config
 dirs=(
     btop
-    dunst
     fastfetch
     fish
     gtk-3.0
@@ -148,8 +143,10 @@ dirs=(
     qt5ct
     qt6ct
     rofi
+    satty
     swaync
     waybar
+    wlogout
     xfce4
     xsettingsd
     yazi
@@ -181,33 +178,6 @@ done
 
 sleep 1
 
-
-####################################################################
-
-#_____ if OpenBangla Keyboard is installed
-# keyboard_path="/usr/share/openbangla-keyboard"
-#
-# if [[ -d "$keyboard_path" ]]; then
-#     msg act "Setting up OpenBangla-Keyboard..."
-#
-#     # Add fcitx5 environment variables to /etc/environment if not already present
-#     if ! grep -q "GTK_IM_MODULE=fcitx" /etc/environment; then
-#         printf "\nGTK_IM_MODULE=fcitx\n" | sudo tee -a /etc/environment 2>&1 | tee -a >(sed 's/\x1B\[[0-9;]*[JKmsu]//g' >> "$log") &> /dev/null
-#     fi
-#
-#     if ! grep -q "QT_IM_MODULE=fcitx" /etc/environment; then
-#         printf "QT_IM_MODULE=fcitx\n" | sudo tee -a /etc/environment 2>&1 | tee -a >(sed 's/\x1B\[[0-9;]*[JKmsu]//g' >> "$log") &> /dev/null
-#     fi
-#
-#     if ! grep -q "XMODIFIERS=@im=fcitx" /etc/environment; then
-#         printf "XMODIFIERS=@im=fcitx\n" | sudo tee -a /etc/environment 2>&1 | tee -a >(sed 's/\x1B\[[0-9;]*[JKmsu]//g' >> "$log") &> /dev/null
-#     fi
-#
-# fi
-
-####################################################################
-
-
 #_____ for virtual machine
 # Check if the configuration is in a virtual box
 if hostnamectl | grep -q 'Chassis: vm'; then
@@ -220,7 +190,7 @@ if hostnamectl | grep -q 'Chassis: vm'; then
 fi
 
 
-#_____ for nvidia gpu. I don't know if it's gonna work or not. Because I don't have any gpu.
+#_____ for nvidia gpu. I don't know if it's gonna work or not.
 # uncommenting WLR_NO_HARDWARE_CURSORS if nvidia is detected
 if lspci -k | grep -A 2 -E "(VGA|3D)" | grep -iq nvidia; then
   msg act "Nvidia GPU detected. Setting up proper env's" 2>&1 | tee -a >(sed 's/\x1B\[[0-9;]*[JKmsu]//g' >> "$log") || true
@@ -313,8 +283,12 @@ kill -SIGUSR1 $(pidof kitty)
 waybarTheme="$HOME/.config/waybar/colors/Catppuccin.css"
 ln -sf "$waybarTheme" "$HOME/.config/waybar/style/theme.css"
 
+# wlogout themes
+wlogoutTheme="$HOME/.config/wlogout/colors/Catppuccin.css"
+ln -sf "$wlogoutTheme" "$HOME/.config/wlogout/colors.css"
+
 # set swaync colors
-swayncTheme="$HOME/.config/swaync/colors/${theme}.css"
+swayncTheme="$HOME/.config/swaync/colors/Catppuccin.css"
 ln -sf "$swayncTheme" "$HOME/.config/swaync/colors.css"
 
 # Setting VS Code extension based on theme selection
@@ -333,6 +307,6 @@ crudini --set ~/.config/kdeglobals Icons Theme "Tela-circle-dracula"
 #############################################
 ln -sf "$HOME/.config/hypr/lockscreens/hyprlock-1.conf" "$HOME/.config/hypr/hyprlock.conf"
 
-msg dn "Script execution was successful! Now logout and log back in and enjoy your hyprland..." && sleep 1
+msg dn "Script execution was successful!" && sleep 1
 
 # === ___ Script Ends Here ___ === #

@@ -10,7 +10,7 @@
 @import "style/theme.css";
 
 window#waybar {
-  background: rgba(39, 48, 52, 0.432);
+  background: rgba(0, 0, 0, 0.5);
   color: @foreground;
   border-radius: 20px;
 }
@@ -39,7 +39,7 @@ tooltip label {
 #workspaces button.active {
   color: @background;
   background: @foreground;
-  padding: 0 17px;
+  padding: 0 12px;
   margin: 3px 0;
   border-radius: 15px;
 }
@@ -97,7 +97,6 @@ tooltip label {
 #custom-lock_screen,
 #custom-light_dark,
 #custom-power_btn,
-#custom-power_profile,
 #custom-weather,
 #custom-updater,
 #custom-system,
@@ -107,7 +106,6 @@ tooltip label {
 #idle_inhibitor,
 #custom-updates,
 #custom-clipboard,
-#custom-wallpaper-change,
 #memory,
 #clock,
 #pulseaudio,
@@ -127,6 +125,17 @@ tooltip label {
   opacity: 0.8;
   padding: 0px 10px;
   margin: 3px 0px;
+}
+
+#custom-theme,
+#custom-wallpaper {
+  background: transparent;
+  margin-right: 10px;
+  font-size: 14px;
+}
+
+#custom-theme {
+  margin-right: 15px;
 }
 
 #custom-system {
@@ -240,11 +249,12 @@ tooltip label {
 }
 
 #custom-launch_rofi {
-  margin-right: 10px;
   padding: 0 15px;
   padding-right: 20px;
   font-size: 15px;
   border-radius: 15px;
+  color: @foreground;
+  margin-left: 10px;
 }
 
 #custom-lock_screen {
@@ -278,25 +288,15 @@ tooltip label {
 }
 
 #workspaces {
-  padding: 2px 15px;
+  padding: 2px 17px;
   border-radius: 15px;
-}
-
-#custom-power_profile {
-  color: #a6e3a1;
-  border-left: 0px;
-  border-right: 0px;
+  margin-left: -5px;
 }
 
 #window {
   border-radius: 15px;
   margin-left: 20px;
   margin-right: 20px;
-}
-
-#custom-launch_rofi {
-  color: @foreground;
-  margin-left: 10px;
 }
 
 #pulseaudio {
@@ -322,7 +322,7 @@ tooltip label {
 }
 
 #power-profiles-daemon {
-  /* background-color: @background; */
+  background-color: @background;
   border-radius: 15px;
   padding-right: 20px;
   padding-left: 15px;
@@ -330,19 +330,19 @@ tooltip label {
 }
 
 #power-profiles-daemon.performance {
-  color: #ddff33;
+  color: #fab387;
   font-size: 15px;
   padding-right: 18px;
 }
 
 #power-profiles-daemon.balanced {
-  color: #89ff89;
+  color: #a6e3a1;
   font-size: 15px;
   padding-right: 23px;
 }
 
 #power-profiles-daemon.power-saver {
-  color: #33ffcc;
+  color: #89dceb;
   font-size: 15px;
 }
 
